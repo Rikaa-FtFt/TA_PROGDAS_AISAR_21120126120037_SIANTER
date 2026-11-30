@@ -1,13 +1,24 @@
 # SIANTER
 
-**Sistem Antrean dan Riwayat Servis Komputer Berbasis JavaFX**
+**Sistem Antrean Servis Komputer dengan Riwayat Perbaikan dan Fitur Undo**
 Tugas Akhir Praktikum Pemrograman Dasar 2026, Teknik Komputer Universitas Diponegoro.
 
 Aisar Aulady Albilad (21120126120037)
 
 ## Deskripsi
 
-SIANTER membantu tempat servis komputer mengatur antrean pelanggan. Admin mendaftarkan pelanggan beserta perangkat dan keluhannya, teknisi memanggil antrean secara berurutan, lalu servis yang selesai masuk ke riwayat lengkap dengan biayanya. Kesalahan input bisa dibatalkan dengan tombol Undo, dan data tetap tersimpan walaupun aplikasi ditutup.
+SIANTER membantu tempat servis komputer mengatur antrean pelanggan. Admin mendaftarkan pelanggan beserta perangkat dan keluhannya, teknisi memanggil antrean secara berurutan, lalu servis yang selesai masuk ke riwayat lengkap dengan biayanya. Kesalahan bisa dibatalkan dengan tombol Undo, dan data tetap tersimpan walaupun aplikasi ditutup.
+
+## Fitur
+
+- Pendaftaran servis Hardware (biaya jasa + sparepart) dan Software (biaya jasa, opsi instal ulang +Rp 50.000)
+- Antrean FIFO: yang daftar duluan dipanggil duluan
+- Satu slot "Sedang Diproses" (satu teknisi), tombol Panggil dan Selesai
+- Undo untuk aksi Tambah, Panggil, dan Selesai
+- Riwayat servis yang sudah selesai beserta total biayanya
+- Validasi input: No HP hanya angka (10–13 digit), biaya otomatis diformat ribuan (100.000)
+- Data tersimpan otomatis ke file CSV setiap ada perubahan
+- Mode Gelap
 
 ## Penerapan Modul
 
@@ -22,10 +33,11 @@ SIANTER membantu tempat servis komputer mengatur antrean pelanggan. Admin mendaf
 | 7. Stack & Queue | `Antrean` (queue), `RiwayatAksi` (stack untuk undo) |
 | 8. GUI | antarmuka JavaFX (`MainApp`) |
 
-## Cara Menjalankan
+## Penyimpanan Data
 
-Butuh JDK 21 dan Maven (atau IntelliJ IDEA).
+Data disimpan di folder `data/` (dibuat otomatis saat pertama dijalankan):
 
-```
-mvn javafx:run
-```
+- `data/antrean.csv`: antrean dan servis yang sedang diproses
+- `data/riwayat.csv`: servis yang sudah selesai
+
+Format tiap baris dipisah titik koma: `id;jenis;nama;noHp;perangkat;keluhan;biayaJasa;tambahan;status`
