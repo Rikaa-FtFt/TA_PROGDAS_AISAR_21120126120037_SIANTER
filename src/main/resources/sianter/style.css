@@ -1,0 +1,115 @@
+/* =========================================================
+   SIANTER - tampilan aplikasi (JavaFX CSS)
+   Warna dasar ditaruh di .root supaya Mode Gelap cukup
+   mengganti beberapa variabel ini saja.
+   ========================================================= */
+
+.root {
+    -fx-font-family: "Segoe UI", "Arial", sans-serif;
+    -fx-font-size: 13px;
+
+    -fx-background: #eef2f7;           /* latar jendela */
+    -fx-accent: #2563eb;               /* baris tabel yang dipilih */
+    -fx-focus-color: #2563eb;
+    -fx-faint-focus-color: transparent;
+
+    -sa-kartu: #ffffff;                /* warna panel/kartu */
+    -sa-garis: #dbe2ec;                /* garis tepi kartu */
+    -sa-judul: #1e293b;                /* warna judul bagian */
+}
+
+/* ---------- Header atas ---------- */
+.header {
+    -fx-background-color: linear-gradient(to right, #1e3a8a, #2563eb, #0ea5e9);
+    -fx-background-radius: 12;
+    -fx-padding: 14 20 14 20;
+    -fx-effect: dropshadow(gaussian, rgba(37, 99, 235, 0.35), 14, 0, 0, 4);
+}
+.header-judul {
+    -fx-text-fill: white;
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+.header-sub {
+    -fx-text-fill: rgba(255, 255, 255, 0.85);
+    -fx-font-size: 13px;
+}
+
+/* ---------- Kartu (panel kiri & kanan) ---------- */
+.kartu {
+    -fx-background-color: -sa-kartu;
+    -fx-background-radius: 12;
+    -fx-border-color: -sa-garis;
+    -fx-border-radius: 12;
+    -fx-padding: 16;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.10), 12, 0, 0, 3);
+}
+
+.judul {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sa-judul;
+}
+
+/* ---------- Input ---------- */
+.text-field, .combo-box {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+}
+
+/* ---------- Tombol berwarna ---------- */
+.btn-utama, .btn-sukses, .btn-bahaya, .btn-netral {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-padding: 7 16 7 16;
+    -fx-cursor: hand;
+}
+.btn-utama        { -fx-background-color: #2563eb; }
+.btn-utama:hover  { -fx-background-color: #1d4ed8; }
+.btn-sukses       { -fx-background-color: #16a34a; }
+.btn-sukses:hover { -fx-background-color: #15803d; }
+.btn-bahaya       { -fx-background-color: #dc2626; }
+.btn-bahaya:hover { -fx-background-color: #b91c1c; }
+.btn-netral       { -fx-background-color: #64748b; }
+.btn-netral:hover { -fx-background-color: #475569; }
+
+.btn-utama:pressed, .btn-sukses:pressed, .btn-bahaya:pressed, .btn-netral:pressed {
+    -fx-translate-y: 1;   /* efek tombol "ketekan" */
+}
+
+/* ---------- Tabel ---------- */
+.table-view {
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: -sa-garis;
+}
+.table-view .column-header {
+    -fx-background-color: #1e3a8a;
+}
+.table-view .column-header .label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+.table-view .column-header-background {
+    -fx-background-color: #1e3a8a;
+    -fx-background-radius: 8 8 0 0;
+}
+.table-view .filler {
+    -fx-background-color: #1e3a8a;
+}
+
+/* Tabel "Sedang Diproses" diberi garis oranye supaya menonjol */
+.tabel-diproses {
+    -fx-border-color: #f59e0b;
+    -fx-border-width: 2;
+}
+
+/* ---------- Bar pesan bawah ---------- */
+.status-bar {
+    -fx-background-color: -sa-kartu;
+    -fx-background-radius: 8;
+    -fx-border-color: -sa-garis;
+    -fx-border-radius: 8;
+    -fx-padding: 6 12 6 12;
+}

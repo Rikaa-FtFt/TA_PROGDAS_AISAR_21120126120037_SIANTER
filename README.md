@@ -14,7 +14,9 @@ SIANTER membantu tempat servis komputer mengatur antrean pelanggan. Admin mendaf
 - Pendaftaran servis Hardware (biaya jasa + sparepart) dan Software (biaya jasa, opsi instal ulang +Rp 50.000)
 - Antrean FIFO: yang daftar duluan dipanggil duluan
 - Satu slot "Sedang Diproses" (satu teknisi), tombol Panggil dan Selesai
-- Undo untuk aksi Tambah, Panggil, dan Selesai
+- Hapus servis yang dipilih dari antrean (pelanggan batal), dengan konfirmasi
+- Undo untuk aksi Panggil dan Selesai (riwayat → sedang diproses → antrean)
+- Peringatan pop-up untuk setiap input atau aksi yang tidak valid
 - Riwayat servis yang sudah selesai beserta total biayanya
 - Validasi input: No HP hanya angka (10–13 digit), biaya otomatis diformat ribuan (100.000)
 - Data tersimpan otomatis ke file CSV setiap ada perubahan

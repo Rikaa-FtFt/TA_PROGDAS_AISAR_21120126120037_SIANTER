@@ -1,14 +1,19 @@
 package sianter;
 
+import java.io.File;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.Optional;
 
 import javafx.application.Application;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -51,7 +56,7 @@ public class MainApp extends Application {
     // ===== Komponen tampilan =====
     private TableView<Servis> tabelAntrean;
     private TableView<Servis> tabelRiwayat;
-    private Label lblDiproses = new Label();
+    private TableView<Servis> tabelDiproses;   // tabel 1 baris untuk servis yang sedang dikerjakan
     private Label lblPesan = new Label();
     private ToggleButton tglGelap = new ToggleButton("Mode Gelap");
     private BorderPane root = new BorderPane();
@@ -66,7 +71,10 @@ public class MainApp extends Application {
             + "-fx-accent: #3d7bd9;"                      // baris yang dipilih
             + "-fx-selection-bar-non-focused: #3b4654;"   // baris dipilih waktu tabel tidak aktif
             + "-fx-focus-color: #5b9bf0;"                 // garis fokus
-            + "-fx-faint-focus-color: transparent;";
+            + "-fx-faint-focus-color: transparent;"
+            + "-sa-kartu: #2f3236;"                        // warna kartu (style.css)
+            + "-sa-garis: #44484e;"                        // garis tepi kartu
+            + "-sa-judul: #e5e7eb;";                       // warna judul bagian
 
     // Warna teks contoh (prompt) diatur di tiap text field, jadi harus dipasang satu per satu
     private static final String PROMPT_GELAP = "-fx-prompt-text-fill: #80868f;";
@@ -91,18 +99,26 @@ public class MainApp extends Application {
         HBox.setHgrow(pengisi, Priority.ALWAYS);
         HBox barisBawah = new HBox(8, lblPesan, pengisi, tglGelap);
         barisBawah.setAlignment(Pos.CENTER_LEFT);
+        barisBawah.getStyleClass().add("status-bar");
 
-        root.setPadding(new Insets(12));
-        root.setLeft(buatForm());
+        VBox form = buatForm();
+        root.setPadding(new Insets(14));
+        root.setTop(buatHeader());
+        root.setLeft(form);
         root.setCenter(buatPanelKanan());
         root.setBottom(barisBawah);
-        BorderPane.setMargin(barisBawah, new Insets(8, 0, 0, 0));
+        BorderPane.setMargin(root.getTop(), new Insets(0, 0, 12, 0));
+        BorderPane.setMargin(form, new Insets(0, 12, 0, 0));
+        BorderPane.setMargin(barisBawah, new Insets(12, 0, 0, 0));
 
         refresh();
         pesan("Siap. Ada " + antrean.size() + " servis di antrean.");
 
         stage.setTitle("SIANTER - Sistem Antrean Servis Komputer");
-        stage.setScene(new Scene(root, 1150, 650));
+        Scene scene = new Scene(root, 1150, 650);
+        pasangCss(scene);
+        stage.setScene(scene);
+        stage.setMaximized(true);         // buka layar penuh supaya tabel lebih tinggi
         stage.show();
     }
 
@@ -120,6 +136,34 @@ public class MainApp extends Application {
     }
 
     // ================= Bagian tampilan =================
+
+    // Pasang file style.css (warna, tombol, tabel). Dicari dulu di classpath (hasil build),
+    // kalau tidak ketemu dibaca langsung dari folder project. Kalau tetap tidak ada,
+    // aplikasi tetap jalan dengan tampilan bawaan.
+    private void pasangCss(Scene scene) {
+        URL css = getClass().getResource("style.css");
+        if (css != null) {
+            scene.getStylesheets().add(css.toExternalForm());
+            return;
+        }
+        File file = new File("src/main/resources/sianter/style.css");
+        if (file.exists()) {
+            scene.getStylesheets().add(file.toURI().toString());
+        }
+    }
+
+    // Banner judul di bagian paling atas
+    private HBox buatHeader() {
+        Label judul = new Label("SIANTER");
+        judul.getStyleClass().add("header-judul");
+        Label sub = new Label("Sistem Antrean Servis Komputer dengan Riwayat Perbaikan dan Fitur Undo");
+        sub.getStyleClass().add("header-sub");
+
+        HBox header = new HBox(16, judul, sub);
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.getStyleClass().add("header");
+        return header;
+    }
 
     private VBox buatForm() {
         cbJenis.getItems().addAll("Hardware", "Software");
@@ -159,45 +203,62 @@ public class MainApp extends Application {
         btnTambah.setMaxWidth(Double.MAX_VALUE);
         btnTambah.setOnAction(e -> tambah());
         btnTambah.setDefaultButton(true);   // tekan Enter = klik Tambah
+        btnTambah.getStyleClass().add("btn-utama");
 
         Label judul = new Label("Servis Baru");
-        judul.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
+        judul.getStyleClass().add("judul");
 
         aturFieldJenis();
 
         VBox form = new VBox(12, judul, grid, btnTambah);
-        form.setPadding(new Insets(0, 16, 0, 0));
-        form.setPrefWidth(300);
+        form.getStyleClass().add("kartu");   // panel putih bersudut bulat (style.css)
+        form.setPrefWidth(320);
         return form;
     }
 
     private VBox buatPanelKanan() {
         tabelAntrean = buatTabel("Antrean kosong");
         tabelRiwayat = buatTabel("Belum ada servis yang selesai");
+        tabelDiproses = buatTabel("Kosong - tekan Panggil untuk mengambil antrean paling depan");
+        tabelDiproses.setFixedCellSize(28);   // tinggi 1 baris tetap
+        tabelDiproses.setPrefHeight(28 + 40);   // 1 baris + header kolom + garis tepi
+        tabelDiproses.setMinHeight(28 + 40);
+        tabelDiproses.setMaxHeight(28 + 40);
+        tabelDiproses.getStyleClass().add("tabel-diproses");
 
         Button btnPanggil = new Button("Panggil");
         Button btnSelesai = new Button("Selesai");
         Button btnUndo = new Button("Undo");
+        Button btnHapus = new Button("Hapus yang Dipilih");
         btnPanggil.setOnAction(e -> panggil());
         btnSelesai.setOnAction(e -> selesai());
         btnUndo.setOnAction(e -> undo());
+        btnHapus.setOnAction(e -> hapus());
 
-        lblDiproses.setStyle("-fx-font-size: 14px;");
-        HBox barisTombol = new HBox(8, btnPanggil, btnSelesai, btnUndo);
+        // Warna tombol sesuai fungsinya (style.css)
+        btnPanggil.getStyleClass().add("btn-utama");
+        btnSelesai.getStyleClass().add("btn-sukses");
+        btnUndo.getStyleClass().add("btn-netral");
+        btnHapus.getStyleClass().add("btn-bahaya");
+
+        HBox barisTombol = new HBox(8, btnPanggil, btnSelesai, btnUndo, btnHapus);
 
         Label judulAntrean = new Label("Antrean (paling atas = dipanggil duluan)");
         Label judulDiproses = new Label("Sedang Diproses");
         Label judulRiwayat = new Label("Riwayat Selesai");
-        judulAntrean.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
-        judulDiproses.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
-        judulRiwayat.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
+        judulAntrean.getStyleClass().add("judul");
+        judulDiproses.getStyleClass().add("judul");
+        judulRiwayat.getStyleClass().add("judul");
 
+        tabelAntrean.setMinHeight(150);   // minimal kira-kira 4 baris, sisanya ikut tinggi layar
         VBox.setVgrow(tabelAntrean, Priority.ALWAYS);
         VBox.setVgrow(tabelRiwayat, Priority.ALWAYS);
 
-        return new VBox(8, judulAntrean, tabelAntrean,
-                judulDiproses, lblDiproses, barisTombol,
+        VBox panel = new VBox(10, judulAntrean, tabelAntrean,
+                judulDiproses, tabelDiproses, barisTombol,
                 judulRiwayat, tabelRiwayat);
+        panel.getStyleClass().add("kartu");
+        return panel;
     }
 
     // Tabel antrean dan tabel riwayat kolomnya sama, jadi dibuat oleh satu method.
@@ -209,7 +270,8 @@ public class MainApp extends Application {
 
         TableColumn<Servis, String> kId = new TableColumn<>("ID");
         kId.setCellValueFactory(c -> new SimpleStringProperty("#" + c.getValue().getId()));
-        kId.setMaxWidth(50);
+        kId.setMinWidth(50);
+        kId.setMaxWidth(60);
 
         TableColumn<Servis, String> kNama = new TableColumn<>("Nama");
         kNama.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getPelanggan().getNama()));
@@ -250,7 +312,7 @@ public class MainApp extends Application {
         chkInstalUlang.setDisable(hardware);
     }
 
-    // Isi ulang kedua tabel dan label "Sedang Diproses" dari data terbaru
+    // Isi ulang ketiga tabel (antrean, sedang diproses, riwayat) dari data terbaru
     private void refresh() {
         tabelAntrean.getItems().clear();
         for (int i = 0; i < antrean.size(); i++) {
@@ -262,14 +324,10 @@ public class MainApp extends Application {
             tabelRiwayat.getItems().add(riwayat.get(i));
         }
 
-        if (sedangDiproses == null) {
-            lblDiproses.setText("(kosong) - tekan Panggil untuk mengambil antrean paling depan");
-        } else {
-            lblDiproses.setText("#" + sedangDiproses.getId() + "  "
-                    + sedangDiproses.getPelanggan().getNama() + " - "
-                    + sedangDiproses.getPerangkat() + " ("
-                    + sedangDiproses.getJenis() + ", "
-                    + rupiah(sedangDiproses.hitungBiaya()) + ")");
+        // Tabel "Sedang Diproses" isinya 0 atau 1 baris
+        tabelDiproses.getItems().clear();
+        if (sedangDiproses != null) {
+            tabelDiproses.getItems().add(sedangDiproses);
         }
     }
 
@@ -282,17 +340,17 @@ public class MainApp extends Application {
         String keluhan = tfKeluhan.getText().trim();
 
         if (nama.isEmpty() || noHp.isEmpty() || perangkat.isEmpty() || keluhan.isEmpty()) {
-            pesan("Nama, No HP, perangkat, dan keluhan wajib diisi.");
+            peringatan("Nama, No HP, perangkat, dan keluhan wajib diisi.");
             return;
         }
         if (noHp.length() < 10) {
-            pesan("No HP minimal 10 digit.");
+            peringatan("No HP minimal 10 digit.");
             return;
         }
 
         // Field biaya cuma bisa diisi angka (lihat pasangFormatRibuan), jadi tinggal cek kosong
         if (tfBiayaJasa.getText().isEmpty()) {
-            pesan("Biaya jasa wajib diisi.");
+            peringatan("Biaya jasa wajib diisi.");
             return;
         }
 
@@ -311,8 +369,7 @@ public class MainApp extends Application {
         }
         nextId++;
 
-        antrean.enqueue(s);
-        riwayatAksi.push(new Aksi(Aksi.TAMBAH, s));
+        antrean.enqueue(s);   // tambah tidak masuk stack undo; kalau batal pakai tombol Hapus
 
         kosongkanForm();
         simpanSemua();
@@ -322,11 +379,11 @@ public class MainApp extends Application {
 
     private void panggil() {
         if (sedangDiproses != null) {
-            pesan("Selesaikan dulu servis #" + sedangDiproses.getId() + " sebelum memanggil yang baru.");
+            peringatan("Selesaikan dulu servis #" + sedangDiproses.getId() + " sebelum memanggil yang baru.");
             return;
         }
         if (antrean.isEmpty()) {
-            pesan("Antrean kosong, tidak ada yang bisa dipanggil.");
+            peringatan("Antrean kosong, tidak ada yang bisa dipanggil.");
             return;
         }
 
@@ -341,7 +398,7 @@ public class MainApp extends Application {
 
     private void selesai() {
         if (sedangDiproses == null) {
-            pesan("Belum ada servis yang sedang dikerjakan.");
+            peringatan("Belum ada servis yang sedang dikerjakan.");
             return;
         }
 
@@ -356,22 +413,48 @@ public class MainApp extends Application {
         pesan("Servis #" + s.getId() + " selesai. Total biaya " + rupiah(s.hitungBiaya()) + ".");
     }
 
-    // Ambil aksi terakhir dari stack, lalu jalankan kebalikannya
+    // Hapus servis yang dipilih di tabel antrean (misal pelanggan batal),
+    // tanpa mengganggu servis lain yang ada di belakangnya.
+    // Hapus tidak bisa di-undo, jadi minta konfirmasi dulu.
+    private void hapus() {
+        int posisi = tabelAntrean.getSelectionModel().getSelectedIndex();
+        if (posisi < 0) {
+            peringatan("Pilih dulu servis di tabel antrean yang mau dihapus.");
+            return;
+        }
+
+        Servis dipilih = antrean.get(posisi);
+        Alert konfirmasi = new Alert(Alert.AlertType.CONFIRMATION);
+        konfirmasi.setTitle("Konfirmasi Hapus");
+        konfirmasi.setHeaderText(null);
+        konfirmasi.setContentText("Yakin hapus servis #" + dipilih.getId() + " ("
+                + dipilih.getPelanggan().getNama() + ") dari antrean?\nHapus tidak bisa di-undo.");
+        Optional<ButtonType> hasil = konfirmasi.showAndWait();
+        if (hasil.isEmpty() || hasil.get() != ButtonType.OK) {
+            pesan("Hapus dibatalkan.");
+            return;
+        }
+
+        Servis s = antrean.hapusDi(posisi);
+
+        simpanSemua();
+        refresh();
+        pesan("Servis #" + s.getId() + " (" + s.getPelanggan().getNama() + ") dihapus dari antrean.");
+    }
+
+    // Ambil aksi terakhir dari stack, lalu jalankan kebalikannya.
+    // Undo cuma membalik alur servis: riwayat -> sedang diproses -> antrean.
+    // Isi antrean (Tambah/Hapus) tidak ikut di-undo.
     private void undo() {
         if (riwayatAksi.isEmpty()) {
-            pesan("Tidak ada aksi yang bisa di-undo.");
+            peringatan("Tidak ada aksi yang bisa di-undo.");
             return;
         }
 
         Aksi a = riwayatAksi.pop();
         Servis s = a.getServis();
 
-        if (a.getJenis().equals(Aksi.TAMBAH)) {
-            // Servis yang terakhir ditambah pasti ada di paling belakang antrean
-            antrean.hapusBelakang();
-            nextId--;
-            pesan("Undo tambah: servis #" + s.getId() + " dihapus dari antrean.");
-        } else if (a.getJenis().equals(Aksi.PANGGIL)) {
+        if (a.getJenis().equals(Aksi.PANGGIL)) {
             // Servis balik ke posisi paling depan antrean
             sedangDiproses = null;
             s.setStatus("Menunggu");
@@ -438,8 +521,22 @@ public class MainApp extends Application {
         }
     }
 
+    // Pesan biasa (berhasil): teks normal di bar bawah
     private void pesan(String teks) {
         lblPesan.setText(teks);
+        lblPesan.setStyle("");
+    }
+
+    // Pesan error: teks merah di bar bawah + jendela pop-up peringatan
+    private void peringatan(String teks) {
+        lblPesan.setText(teks);
+        lblPesan.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle("Peringatan");
+        alert.setHeaderText(null);
+        alert.setContentText(teks);
+        alert.showAndWait();   // program berhenti di sini sampai user klik OK
     }
 
     // 900000 -> "900.000". Locale Indonesia supaya pemisahnya titik di laptop mana pun.

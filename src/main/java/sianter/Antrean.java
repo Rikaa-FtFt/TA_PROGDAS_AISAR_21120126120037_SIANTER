@@ -75,12 +75,16 @@ public class Antrean {
         jumlah++;
     }
 
-    // Untuk undo "Tambah": buang elemen paling belakang
-    public Servis hapusBelakang() {
-        if (isEmpty()) {
+    // Hapus servis di posisi ke-i (0 = paling depan), misalnya pelanggan batal.
+    // Yang di belakangnya digeser maju satu langkah supaya tidak ada lubang.
+    public Servis hapusDi(int i) {
+        if (i < 0 || i >= jumlah) {
             return null;
         }
-        Servis s = data[belakang];
+        Servis s = get(i);
+        for (int k = i; k < jumlah - 1; k++) {
+            data[(depan + k) % data.length] = data[(depan + k + 1) % data.length];
+        }
         data[belakang] = null;
         belakang = (belakang - 1 + data.length) % data.length;
         jumlah--;
